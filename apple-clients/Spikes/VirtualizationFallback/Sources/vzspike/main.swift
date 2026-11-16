@@ -11,6 +11,7 @@ struct Options {
     var policy = GuestPolicy(workspace: "")
     var repeatCount = 0
     var json = false
+    var natControl = false
     var command = ""
 }
 
@@ -19,7 +20,7 @@ func usage() -> Never {
         Data(
             """
             usage: vzspike --kernel IMAGE --initrd INITRAMFS --workspace DIR [--memory-mb N] [--cpus N]
-                           [--timeout SECONDS] [--repeat N] [--json] -- COMMAND
+                           [--timeout SECONDS] [--repeat N] [--json] [--nat-control] -- COMMAND
 
             """.utf8))
     exit(64)
@@ -43,6 +44,7 @@ func parse(_ arguments: [String]) -> Options {
         case "--timeout": options.policy.timeoutSeconds = Int(value()) ?? 0
         case "--repeat": options.repeatCount = Int(value()) ?? 0
         case "--json": options.json = true
+        case "--nat-control": options.natControl = true
         case "--":
             options.command = arguments[(index + 1)...].joined(separator: " ")
             index = arguments.count
@@ -72,12 +74,19 @@ func footprintMegabytes() -> Double {
 @MainActor
 func runSpike(_ options: Options) async -> Int32 {
     let launched = DispatchTime.now()
+    var machineForLog: GuestMachine?
+    defer {
+        if let log = machineForLog?.bootLog, !log.isEmpty {
+            FileHandle.standardError.write(Data(("guest console:\n" + log.joined(separator: "\n") + "\n").utf8))
+        }
+    }
     do {
         try options.policy.validate { FileManager.default.fileExists(atPath: $0) }
         let machine = try GuestMachine(
             images: GuestImages(
                 kernel: URL(fileURLWithPath: options.kernel), initialRamdisk: URL(fileURLWithPath: options.initrd)),
-            policy: options.policy)
+            policy: options.policy, natControl: options.natControl)
+        machineForLog = machine
         try await machine.start()
         let startedMs = milliseconds(since: launched)
         let guestUptime = try await machine.waitUntilReady(timeoutSeconds: options.policy.timeoutSeconds)

@@ -38,12 +38,12 @@ final class GuestMachine: NSObject, VZVirtualMachineDelegate {
     private(set) var bootLog: [String] = []
     private(set) var stopped = false
 
-    init(images: GuestImages, policy: GuestPolicy) throws {
+    init(images: GuestImages, policy: GuestPolicy, natControl: Bool = false) throws {
         self.policy = policy
         let configuration = VZVirtualMachineConfiguration()
         let boot = VZLinuxBootLoader(kernelURL: images.kernel)
         boot.initialRamdiskURL = images.initialRamdisk
-        boot.commandLine = "console=hvc0 quiet loglevel=0 rdinit=/spike-init"
+        boot.commandLine = "console=hvc0 quiet loglevel=0 rdinit=/spike-init" + (natControl ? " spike.net=1" : "")
         configuration.bootLoader = boot
         configuration.cpuCount = policy.limits.cpuCount
         configuration.memorySize = UInt64(policy.limits.memoryMegabytes) << 20
@@ -59,6 +59,11 @@ final class GuestMachine: NSObject, VZVirtualMachineDelegate {
         let directory = VZSharedDirectory(url: URL(fileURLWithPath: policy.workspace), readOnly: false)
         share.share = VZSingleDirectoryShare(directory: directory)
         configuration.directorySharingDevices = [share]
+        if natControl {
+            let nic = VZVirtioNetworkDeviceConfiguration()
+            nic.attachment = VZNATNetworkDeviceAttachment()
+            configuration.networkDevices = [nic]
+        }
         configuration.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
 
         try configuration.validate()

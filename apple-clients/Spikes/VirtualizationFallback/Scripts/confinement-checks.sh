@@ -37,27 +37,54 @@ out=$(guest 'cat /workspace/host-link/secret.txt 2>&1; ls /Users 2>&1; cat /work
 echo "$out"
 echo "$out" | grep -q host-secret && expect bad "host symlink inside the share resolves to host files" || expect ok "host symlink inside the share does not resolve to host files"
 
-echo "== no network device, no route, no host reach"
-guest 'ls /sys/class/net; cat /proc/net/dev | tail -n +3; grep -ci vsock /proc/net/protocols; ls /dev/vsock 2>&1'
-python3 -m http.server 18765 --bind 127.0.0.1 --directory "$scratch/host-marker-dir" >"$scratch/http.log" 2>&1 &
+echo "== the VM is configured with no network and no socket device"
+counts=$("$bin" --kernel "$image" --initrd "$initrd" --workspace "$ws" --timeout 30 --json -- true | grep -E '"(network|socket)_devices"')
+echo "$counts"
+[ "$(echo "$counts" | tr -d ' \n')" = '"network_devices":0,"socket_devices":0,' ] && expect ok "tool reports 0 network devices and 0 socket devices" || expect bad "tool reports 0 network devices and 0 socket devices"
+
+cat >"$ws/probe.sh" <<'PROBE'
+ip -o link show | awk -F': ' '{print $2}'
+if ip link show eth0 >/dev/null 2>&1; then for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s /tmp/gateway ] && break; sleep 1; done; fi
+wget -T 3 -q -O- "http://$(cat /tmp/gateway 2>/dev/null || echo 192.168.64.1):18765/secret.txt" 2>&1
+ip link show eth0 >/dev/null 2>&1 || wget -T 3 -q -O- http://1.1.1.1/ 2>&1 | head -c 80
+PROBE
+python3 -m http.server 18765 --bind 0.0.0.0 --directory "$scratch/host-marker-dir" >"$scratch/http.log" 2>&1 &
 server=$!
 sleep 1
-out=$(guest 'wget -T 3 -q -O- http://127.0.0.1:18765/secret.txt 2>&1; wget -T 3 -q -O- http://192.168.64.1:18765/secret.txt 2>&1; wget -T 3 -q -O- http://1.1.1.1/ 2>&1; nslookup example.com 2>&1 | head -3' 2>&1)
+
+echo "== positive control, same probes with a NAT device attached (reaches the host listener)"
+out=$("$bin" --kernel "$image" --initrd "$initrd" --workspace "$ws" --timeout 30 --nat-control -- "sh /workspace/probe.sh" 2>&1)
 echo "$out"
-kill "$server" 2>/dev/null
+echo "control host listener log lines: $(grep -c GET "$scratch/http.log")"
+echo "$out" | grep -q host-secret && expect ok "control guest with a NAT device reaches the host listener" || expect bad "control guest with a NAT device reaches the host listener"
+
+: >"$scratch/http.log"
+echo "== same image and probes with no network device"
+out=$(guest "sh /workspace/probe.sh" 2>&1)
+echo "$out"
 echo "host listener log lines: $(grep -c GET "$scratch/http.log")"
+kill "$server" 2>/dev/null
+wait "$server" 2>/dev/null
 echo "$out" | grep -q host-secret && expect bad "guest reached a host listener" || expect ok "guest reached no host listener and no internet address"
 [ "$(grep -c GET "$scratch/http.log")" = 0 ] && expect ok "host listener saw no request" || expect bad "host listener saw no request"
+[ "$(echo "$out" | head -1)" = lo ] && expect ok "guest link list is lo only, with virtio_net loaded and lo up" || expect bad "guest link list is lo only, with virtio_net loaded and lo up"
 
 echo "== host side holds no network socket for the VM process"
-TIMEOUT=20 guest 'sleep 8' &
+pgrep -f com.apple.Virtualization.VirtualMachine | sort >"$scratch/helpers.before"
+"$bin" --kernel "$image" --initrd "$initrd" --workspace "$ws" --timeout 20 -- 'sleep 8' &
+pid=$!
 sleep 3
-pid=$(pgrep -n vzspike)
-helper=$(pgrep -f com.apple.Virtualization.VirtualMachine | tr '\n' ',' | sed 's/,$//')
-echo "vzspike pid $pid helper pids ${helper:-none}"
-inet=$(lsof -nP -a -p "$pid${helper:+,$helper}" -i 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')
-echo "inet sockets owned by tool and VM helper: $inet"
-[ "$inet" = 0 ] && expect ok "no inet socket on the host side" || expect bad "no inet socket on the host side"
+kill -0 "$pid" 2>/dev/null || { expect bad "vzspike is running during the socket check"; pid=; }
+pgrep -f com.apple.Virtualization.VirtualMachine | sort >"$scratch/helpers.after"
+helper=$(comm -13 "$scratch/helpers.before" "$scratch/helpers.after" | tr '\n' ',' | sed 's/,$//')
+echo "vzspike pid ${pid:-none} helper pids ${helper:-none}"
+if [ -n "$pid" ] && [ -n "$helper" ]; then
+    inet=$(lsof -nP -a -p "$pid,$helper" -i 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')
+    echo "inet sockets owned by tool and its VM helper: $inet"
+    [ "$inet" = 0 ] && expect ok "no inet socket on the host side" || expect bad "no inet socket on the host side"
+else
+    expect bad "found the tool and its own VM helper process"
+fi
 wait
 
 echo "== limits hold inside the guest"

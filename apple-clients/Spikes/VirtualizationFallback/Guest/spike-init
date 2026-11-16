@@ -8,6 +8,12 @@ mount -t devtmpfs devtmpfs /dev
 mkdir -p /tmp /workspace /run
 mount -t tmpfs tmpfs /tmp
 modprobe virtiofs
+modprobe virtio_net
+ip link set lo up
+if grep -q 'spike.net=1' /proc/cmdline; then
+    ip link set eth0 up
+    udhcpc -i eth0 -n -q -s /spike-dhcp >/tmp/dhcp.log 2>&1 &
+fi
 mount -t virtiofs workspace /workspace
 exec </dev/hvc0 >/dev/hvc0 2>&1
 stty raw -echo

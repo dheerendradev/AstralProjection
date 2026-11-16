@@ -123,6 +123,11 @@ def apk_entries(package: dict[str, str], directory: Path):
     expected = package["C"].removeprefix("Q1")
     if control_sha1 != base64.b64decode(expected):
         raise SystemExit(f"{filename}: control checksum differs from the signed index")
+    control = tarfile.open(fileobj=io.BytesIO(gzip.decompress(streams[-2])))
+    pkginfo = control.extractfile(".PKGINFO").read().decode()
+    datahash = re.search(r"^datahash = ([0-9a-f]{64})$", pkginfo, re.MULTILINE)
+    if datahash is None or hashlib.sha256(streams[-1]).hexdigest() != datahash.group(1):
+        raise SystemExit(f"{filename}: data stream differs from the datahash in its control section")
     archive = tarfile.open(fileobj=io.BytesIO(gzip.decompress(streams[-1])))
     yield from ((member, archive) for member in archive.getmembers())
 
@@ -184,6 +189,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch", type=Path, required=True)
     parser.add_argument("--init", type=Path, required=True)
+    parser.add_argument("--dhcp-script", type=Path, required=True)
     parser.add_argument("--package", action="append", default=[])
     parser.add_argument("--suffix", default="spike")
     args = parser.parse_args()
@@ -205,6 +211,7 @@ def main() -> None:
 
     cpio = Cpio()
     cpio.add("spike-init", 0o100755, args.init.read_bytes())
+    cpio.add("spike-dhcp", 0o100755, args.dhcp_script.read_bytes())
     layer_files = 0
     packages: list[dict[str, str]] = []
     if args.package:

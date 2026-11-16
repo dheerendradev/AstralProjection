@@ -1,0 +1,11 @@
+#!/bin/busybox sh
+# Applies the DHCP lease that udhcpc hands the guest when the spike runs its NAT positive control.
+# Guest/spike-init starts udhcpc with this script, and only the control run attaches a network device.
+case "$1" in
+    bound|renew)
+        ip addr add "$ip/${mask:-24}" dev "$interface"
+        ip link set "$interface" up
+        [ -n "$router" ] && ip route add default via "${router%% *}" dev "$interface"
+        echo "$router" >/tmp/gateway
+        ;;
+esac
