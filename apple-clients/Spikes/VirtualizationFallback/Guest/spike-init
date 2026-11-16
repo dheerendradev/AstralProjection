@@ -1,0 +1,28 @@
+#!/bin/busybox sh
+# Guest init for the Virtualization.framework spike: mounts the virtiofs workspace and serves commands over the virtio console.
+# The host side is Sources/vzspike, which frames each request and result with the markers parsed in ChannelProtocol.swift.
+/bin/busybox --install -s
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /tmp /workspace /run
+mount -t tmpfs tmpfs /tmp
+modprobe virtiofs
+mount -t virtiofs workspace /workspace
+exec </dev/hvc0 >/dev/hvc0 2>&1
+stty raw -echo
+printf '\n@@READY %s\n' "$(cut -d' ' -f1 /proc/uptime)"
+while IFS= read -r line; do
+    set -- $line
+    [ "$1" = RUN ] || continue
+    id=$2
+    printf '%s' "$3" | base64 -d >/tmp/cmd.sh
+    out=/tmp/out.$id
+    err=/tmp/err.$id
+    (cd /workspace && sh /tmp/cmd.sh >"$out" 2>"$err" </dev/null)
+    rc=$?
+    o=$(base64 -w0 "$out"); e=$(base64 -w0 "$err")
+    printf '\n@@DONE %s %s %s %s\n' "$id" "$rc" "${o:--}" "${e:--}"
+    rm -f "$out" "$err"
+done
+poweroff -f
