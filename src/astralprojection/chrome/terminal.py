@@ -52,6 +52,10 @@ _STATUSES = (
     "error",
     "timeout",
 )
+# Monitor-only states for a session hosted on a mesh peer or node: the executing
+# peer is unreachable, or it cannot serve terminal observation. The interactive
+# panel contract does not declare them, so a panel build treats them as unavailable.
+_MONITOR_STATUSES = ("offline", "unsupported")
 _STATUS_ALIASES = {
     "denied": "wrong_owner",
     "expired": "stale",
@@ -85,6 +89,17 @@ _FAILURES = {
         "from the current account.",
         "warning",
         False,
+    ),
+    "offline": (
+        "The peer or node running this terminal is offline. Refresh after it reconnects.",
+        "warning",
+        True,
+    ),
+    "unsupported": (
+        "The peer or node running this terminal does not support terminal monitoring. "
+        "Choose another terminal from the list.",
+        "info",
+        True,
     ),
 }
 _WATCH_HANDOFF = (
@@ -393,7 +408,10 @@ def build_terminal_view(
             mode = state.get("mode", "monitor" if monitor else "panel")
             status = state.get("status", "ready")
             _require(type(mode) is str and mode in ("list", "panel", "monitor"))
-            _require(type(status) is str and status in _STATUSES)
+            _require(
+                type(status) is str
+                and (status in _STATUSES or (monitor and status in _MONITOR_STATUSES))
+            )
             if status != "ready":
                 components = _failure(status, interactive=interactive, monitor=monitor)
                 title = LIST_TITLE if mode == "list" else title

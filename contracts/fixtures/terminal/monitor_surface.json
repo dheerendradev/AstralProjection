@@ -241,6 +241,44 @@
       "output": {
         "text": "private account\n"
       }
+    },
+    "offline": {
+      "mode": "monitor",
+      "status": "offline",
+      "session": {
+        "session_id": "term_01JABCDEF",
+        "target": "ops@staging.example",
+        "directory": "/srv/astral/work",
+        "state": "running",
+        "cols": 120,
+        "rows": 32,
+        "created_at": "2026-10-18T09:30:00Z",
+        "idle_seconds": 2.5,
+        "ring_start": 0,
+        "ring_end": 57
+      },
+      "output": {
+        "text": "private offline\n"
+      }
+    },
+    "unsupported": {
+      "mode": "monitor",
+      "status": "unsupported",
+      "session": {
+        "session_id": "term_01JABCDEF",
+        "target": "ops@staging.example",
+        "directory": "/srv/astral/work",
+        "state": "running",
+        "cols": 120,
+        "rows": 32,
+        "created_at": "2026-10-18T09:30:00Z",
+        "idle_seconds": 2.5,
+        "ring_start": 0,
+        "ring_end": 57
+      },
+      "output": {
+        "text": "private unsupported\n"
+      }
     }
   },
   "frames": {
@@ -1147,6 +1185,88 @@
       ],
       "mode": "replace",
       "request_generation": "55555555-5555-4555-8555-555555555555"
+    },
+    "offline": {
+      "type": "chrome_surface",
+      "surface_key": "terminal",
+      "region": "modal",
+      "title": "Terminal monitor",
+      "admin_only": false,
+      "components": [
+        {
+          "type": "alert",
+          "message": "The peer or node running this terminal is offline. Refresh after it reconnects.",
+          "variant": "warning"
+        },
+        {
+          "type": "button",
+          "label": "Refresh terminal list",
+          "action": "chrome_open",
+          "payload": {
+            "surface": "terminal",
+            "params": {
+              "mode": "list"
+            }
+          },
+          "variant": "secondary",
+          "disabled": false,
+          "local": false
+        },
+        {
+          "type": "button",
+          "label": "Close monitor",
+          "action": "chrome_close",
+          "payload": {
+            "surface": "terminal"
+          },
+          "variant": "secondary",
+          "disabled": false,
+          "local": false
+        }
+      ],
+      "mode": "replace",
+      "request_generation": "55555555-5555-4555-8555-555555555555"
+    },
+    "unsupported": {
+      "type": "chrome_surface",
+      "surface_key": "terminal",
+      "region": "modal",
+      "title": "Terminal monitor",
+      "admin_only": false,
+      "components": [
+        {
+          "type": "alert",
+          "message": "The peer or node running this terminal does not support terminal monitoring. Choose another terminal from the list.",
+          "variant": "info"
+        },
+        {
+          "type": "button",
+          "label": "Refresh terminal list",
+          "action": "chrome_open",
+          "payload": {
+            "surface": "terminal",
+            "params": {
+              "mode": "list"
+            }
+          },
+          "variant": "secondary",
+          "disabled": false,
+          "local": false
+        },
+        {
+          "type": "button",
+          "label": "Close monitor",
+          "action": "chrome_close",
+          "payload": {
+            "surface": "terminal"
+          },
+          "variant": "secondary",
+          "disabled": false,
+          "local": false
+        }
+      ],
+      "mode": "replace",
+      "request_generation": "55555555-5555-4555-8555-555555555555"
     }
   },
   "web_frames": {
@@ -1242,6 +1362,22 @@
       "type": "chrome_render",
       "region": "modal",
       "html": "<div class=\"astral-modal-backdrop astral-modal-overlay\" data-surface=\"terminal\"><div class=\"astral-modal-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Terminal monitor\" tabindex=\"-1\"><div class=\"astral-modal-header\"><span class=\"astral-modal-icon\" aria-hidden=\"true\">✦</span><div class=\"astral-modal-heading\"><h2 class=\"astral-modal-title\">Terminal monitor</h2><div class=\"astral-modal-subtitle\"></div></div><button type=\"button\" class=\"astral-modal-close\" aria-label=\"Close\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M18 6L6 18M6 6l12 12\"/></svg></button></div><div class=\"astral-modal-body\"><section data-chrome-surface=\"terminal\" data-theme=\"graphite\" data-layout=\"standard\" aria-labelledby=\"chrome-terminal-title\"><h2 id=\"chrome-terminal-title\">Terminal monitor</h2><div role=\"alert\" aria-live=\"polite\" data-alert-variant=\"warning\">The signed-in account changed. This monitor was closed; reopen the terminal from the current account.</div><button type=\"button\" data-ui-action=\"chrome_close\" data-ui-payload=\"{&quot;surface&quot;:&quot;terminal&quot;}\">Close monitor</button></section></div></div></div>",
+      "mode": "replace",
+      "surface_key": "terminal",
+      "request_generation": "55555555-5555-4555-8555-555555555555"
+    },
+    "offline": {
+      "type": "chrome_render",
+      "region": "modal",
+      "html": "<div class=\"astral-modal-backdrop astral-modal-overlay\" data-surface=\"terminal\"><div class=\"astral-modal-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Terminal monitor\" tabindex=\"-1\"><div class=\"astral-modal-header\"><span class=\"astral-modal-icon\" aria-hidden=\"true\">✦</span><div class=\"astral-modal-heading\"><h2 class=\"astral-modal-title\">Terminal monitor</h2><div class=\"astral-modal-subtitle\"></div></div><button type=\"button\" class=\"astral-modal-close\" aria-label=\"Close\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M18 6L6 18M6 6l12 12\"/></svg></button></div><div class=\"astral-modal-body\"><section data-chrome-surface=\"terminal\" data-theme=\"graphite\" data-layout=\"standard\" aria-labelledby=\"chrome-terminal-title\"><h2 id=\"chrome-terminal-title\">Terminal monitor</h2><div role=\"alert\" aria-live=\"polite\" data-alert-variant=\"warning\">The peer or node running this terminal is offline. Refresh after it reconnects.</div><button type=\"button\" data-ui-action=\"chrome_open\" data-ui-payload=\"{&quot;params&quot;:{&quot;mode&quot;:&quot;list&quot;},&quot;surface&quot;:&quot;terminal&quot;}\">Refresh terminal list</button><button type=\"button\" data-ui-action=\"chrome_close\" data-ui-payload=\"{&quot;surface&quot;:&quot;terminal&quot;}\">Close monitor</button></section></div></div></div>",
+      "mode": "replace",
+      "surface_key": "terminal",
+      "request_generation": "55555555-5555-4555-8555-555555555555"
+    },
+    "unsupported": {
+      "type": "chrome_render",
+      "region": "modal",
+      "html": "<div class=\"astral-modal-backdrop astral-modal-overlay\" data-surface=\"terminal\"><div class=\"astral-modal-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Terminal monitor\" tabindex=\"-1\"><div class=\"astral-modal-header\"><span class=\"astral-modal-icon\" aria-hidden=\"true\">✦</span><div class=\"astral-modal-heading\"><h2 class=\"astral-modal-title\">Terminal monitor</h2><div class=\"astral-modal-subtitle\"></div></div><button type=\"button\" class=\"astral-modal-close\" aria-label=\"Close\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M18 6L6 18M6 6l12 12\"/></svg></button></div><div class=\"astral-modal-body\"><section data-chrome-surface=\"terminal\" data-theme=\"graphite\" data-layout=\"standard\" aria-labelledby=\"chrome-terminal-title\"><h2 id=\"chrome-terminal-title\">Terminal monitor</h2><div role=\"status\" aria-live=\"polite\" data-alert-variant=\"info\">The peer or node running this terminal does not support terminal monitoring. Choose another terminal from the list.</div><button type=\"button\" data-ui-action=\"chrome_open\" data-ui-payload=\"{&quot;params&quot;:{&quot;mode&quot;:&quot;list&quot;},&quot;surface&quot;:&quot;terminal&quot;}\">Refresh terminal list</button><button type=\"button\" data-ui-action=\"chrome_close\" data-ui-payload=\"{&quot;surface&quot;:&quot;terminal&quot;}\">Close monitor</button></section></div></div></div>",
       "mode": "replace",
       "surface_key": "terminal",
       "request_generation": "55555555-5555-4555-8555-555555555555"

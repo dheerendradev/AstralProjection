@@ -250,7 +250,9 @@
         "stale",
         "wrong_owner",
         "disconnected",
-        "account_changed"
+        "account_changed",
+        "offline",
+        "unsupported"
       ],
       "output": {
         "input": "Host-authorized UTF-8 text or data_b64 from one retained read; the builder accepts either bounded form.",

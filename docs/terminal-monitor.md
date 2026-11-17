@@ -44,8 +44,15 @@ never converted into a link.
 Output is bounded to 32 KiB and 2,000 lines by retaining the newest complete
 Unicode scalars. Host-reported truncation and end-of-output remain visible as
 alerts. `src/astralprojection/chrome/terminal.py` shows list, monitor, closed,
-truncated, loading, unavailable, stale, wrong-owner, disconnected and
-account-change states. Failure states never echo private snapshot data.
+truncated, loading, unavailable, stale, wrong-owner, disconnected,
+account-change, offline and unsupported states. Failure states never echo
+private snapshot data.
+
+The monitor-only `offline` and `unsupported` statuses describe the authorized
+peer or node that executes the session: `offline` means that peer is currently
+unreachable, and `unsupported` means it cannot serve terminal observation. Both
+offer **Refresh terminal list** and **Close monitor**. The interactive panel
+contract does not declare them, so a panel build renders them as unavailable.
 
 ## Client dispositions
 

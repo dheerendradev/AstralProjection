@@ -13,6 +13,7 @@ import pytest
 
 from astralprojection.chrome import render_html
 from astralprojection.chrome.terminal import build_terminal_monitor_view as build_terminal_view
+from astralprojection.chrome.terminal import build_terminal_panel_view
 from webrender.chrome import render_modal_shell
 from webrender.terminal import bounded_terminal_output, sanitize_terminal_output
 
@@ -27,6 +28,8 @@ STATUSES = [
     "wrong_owner",
     "disconnected",
     "account_changed",
+    "offline",
+    "unsupported",
 ]
 
 
@@ -215,6 +218,42 @@ def test_failure_states_are_deterministic_and_drop_private_snapshot_data(status)
     )
     first = _walk(components).__next__()
     assert first["type"] == "alert"
+
+
+def test_contract_and_fixture_declare_every_monitor_status():
+    assert CONTRACT["statuses"] == ["ready", *STATUSES]
+    assert set(STATUSES) <= set(FIXTURE["states"])
+    for status in STATUSES:
+        assert FIXTURE["states"][status]["status"] == status
+
+
+@pytest.mark.parametrize("status,expected,variant", [
+    ("offline", "peer or node running this terminal is offline", "warning"),
+    ("unsupported", "does not support terminal monitoring", "info"),
+])
+def test_peer_states_name_the_executing_peer_and_offer_list_recovery(status, expected, variant):
+    components = _components(FIXTURE["states"][status])
+    first = next(_walk(components))
+    assert first["type"] == "alert" and expected in first["message"]
+    assert first["variant"] == variant
+    assert [button["label"] for button in _buttons(components)] == [
+        "Refresh terminal list",
+        "Close monitor",
+    ]
+    for private in ("term_01JABCDEF", "ops@staging.example", "/srv/astral/work", f"private {status}"):
+        assert private not in json.dumps(components)
+
+
+@pytest.mark.parametrize("status", ["offline", "unsupported"])
+def test_peer_states_are_monitor_only_and_the_panel_contract_is_unchanged(status):
+    panel_contract = MANIFEST["presentation_contracts"]["terminal_panel"]
+    assert status not in panel_contract["statuses"]
+    panel = [item.to_dict() for item in build_terminal_panel_view(
+        {"mode": "panel", "status": status, "output": {"text": "private panel"}}
+    ).components]
+    first = next(_walk(panel))
+    assert first["type"] == "alert" and "unavailable" in first["message"]
+    assert "private panel" not in json.dumps(panel)
 
 
 @pytest.mark.parametrize("status,expected", [
